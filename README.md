@@ -1,5 +1,7 @@
 # dsh-new-session-cards
 
+中文 | [English](README.en.md)
+
 把 DSH（DeepSeek Harness）Web GUI 的新会话屏，改造成**四步卡片向导**的独立插件——防止"用默认配置却忘了配置任务模式、模型"。
 
 对 DSH 本体**零修改**：独立 bundle 分发，`dsh plugin add` 一条命令装上，`remove` 一条命令卸掉。
