@@ -1,0 +1,66 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noImplicitAny": true,
+    "noUnusedLocals": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "types": ["node"],
+    // Type-checking resolves @deepseek-ai/* against the DSH tree's built
+    // declarations (lib/types), never the npm registry (which publishes only
+    // a partial @deepseek-ai dependency graph) and never harness sources
+    // (which compile under their own project settings). skipLibCheck absorbs
+    // the declarations' internal errors; only our own code is checked.
+    // The tsdown build needs no @deepseek-ai package at all: client-bundle
+    // externals resolve from the shell's runtime module table and every other
+    // import is either npm-installed or type-only (erased before bundling).
+    // Paths match in declaration order: exact entries and the /client /
+    // /invariant suffixes must precede the group wildcards.
+    "paths": {
+      "@deepseek-ai/cordis": ["../deepseek-harness/vendor/cordis/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-client-ui-slots": ["../deepseek-harness/packages/client/ui-slots/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-client-runtime": ["../deepseek-harness/packages/client/runtime/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-client-runtime/client": ["../deepseek-harness/packages/client/runtime/lib/types/client/index.d.ts"],
+      "@deepseek-ai/dsh-client-ui-conversation": ["../deepseek-harness/packages/client/ui-conversation/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-client-ui-conversation/client": ["../deepseek-harness/packages/client/ui-conversation/lib/types/client/index.d.ts"],
+      "@deepseek-ai/dsh-client-locale": ["../deepseek-harness/packages/client/locale/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-client-connection": ["../deepseek-harness/packages/client/connection/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-client-ui-model-selection": ["../deepseek-harness/packages/client/ui-model-selection/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-api-remotes": ["../deepseek-harness/packages/api/remotes/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-api-remotes/client": ["../deepseek-harness/packages/api/remotes/lib/types/client/index.d.ts"],
+      "@deepseek-ai/dsh-client-*/client": ["../deepseek-harness/packages/client/*/lib/types/client/index.d.ts"],
+      "@deepseek-ai/dsh-*/client": ["../deepseek-harness/packages/*/lib/types/client/index.d.ts"],
+      "@deepseek-ai/dsh-client-*": ["../deepseek-harness/packages/client/*/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-*": [
+        "../deepseek-harness/packages/core/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/llm/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/shell/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/session/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/settings/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/credentials/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/plan/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/preset/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/workspace/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/attachment/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/interaction/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/api/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/typert/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/todo/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/jobs/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/web/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/host/*/lib/types/index.d.ts",
+        "../deepseek-harness/packages/util/*/lib/types/index.d.ts"
+      ]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "tsdown.config.ts"]
+}
