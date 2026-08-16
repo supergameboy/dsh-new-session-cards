@@ -27,13 +27,15 @@
 |------|-------|------|
 | 面板背景 | `--dsw-alias-bg-base` | 全屏底色 |
 | 卡片背景 | `--dsw-alias-bg-layer-1` | 预置卡/模型卡/子卡 |
-| 选中卡背景 | `color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent)`，回退 `--dsw-alias-bg-layer-2` | 选中态浅品牌底 |
+| 选中卡背景 | `color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent)`，回退 `--dsw-alias-bg-layer-2` | 选中态浅品牌底 |
 | 卡片描边 | `--dsw-alias-border-l1` | 默认态 |
-| 选中描边 | `--dsw-alias-brand-primary` | 2px |
+| 选中描边 | `--dsw-alias-state-business-primary` | 2px；品牌蓝（`brand-primary` 解析为墨色，仅用于按钮家族） |
 | 主标题/卡名 | `--dsw-alias-label-primary` | 文字 |
 | 描述/辅助 | `--dsw-alias-label-secondary` | 文字 |
-| 步骤条当前/走过 | `--dsw-alias-brand-primary` | 进度 |
+| 步骤条当前/走过 | `--dsw-alias-state-business-primary` | 进度；当前节点文字用 `--dsw-alias-label-primary-foreground` |
 | 步骤条未到 | `--dsw-alias-border-l1` | 描边 |
+| 对勾徽标 | `--dsw-alias-state-business-primary` 底 + `--dsw-alias-label-primary-foreground` 勾 | 选中卡右上角 |
+| 主按钮 | `--dsw-alias-button-primary-fill` 底 + `--dsw-alias-label-primary-foreground` 字（ui-primitives Button） | hover `--dsw-alias-button-primary-hover` |
 | 「默认」徽标 | `--dsw-alias-state-warn-primary` | 文字+浅底 |
 | 「已配置」徽标 | `--dsw-alias-state-success-primary` | 文字+浅底 |
 | 「缺失」徽标/错误条 | `--dsw-alias-state-error-primary` | 文字+浅底 |
@@ -41,7 +43,7 @@
 
 ### 2.2 provider 标签色条规则（UI-10 落实）
 
-- 色条色相取 `--dsw-alias-brand-primary` 与 `--dsw-alias-state-success/warn/error-primary` 五个语义色循环分配；provider 数量超过 5 个时按序回退循环
+- 色条色相取 `--dsw-alias-state-business/success/warn/error-primary` 四个语义色循环分配；provider 数量超过 4 个时按序回退循环
 - 色条仅 4px 宽纯装饰：对比度与色盲可辨性不依赖它，可区分性由标签文字保证
 - 标签文字用 label-secondary（12px/500），底色 bg-layer-2，对比度由主题 token 保证
 

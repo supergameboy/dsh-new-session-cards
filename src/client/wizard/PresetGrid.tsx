@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from '../locales.ts'
 import type { WizardPresetsState } from './store.ts'
@@ -30,6 +30,11 @@ export function PresetGrid({ presets, t }: {
     fn => presets.store.subscribe(fn),
     () => presets.store.getSnapshot(),
   )
+
+  // Load the roster on mount (nothing else ever triggers it).
+  useEffect(() => {
+    presets.load()
+  }, [presets.load])
 
   if (state.status === 'loading' || state.status === 'idle') {
     return (

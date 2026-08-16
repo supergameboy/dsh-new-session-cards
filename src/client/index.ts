@@ -183,8 +183,8 @@ export function apply(ctx: ClientContext): void {
   }, 'new-session-cards: block cleanup')
 }
 
-/** Inert directory store when ui-model-selection is absent (Step2 stays blocked on load). */
+/** Inert directory store when ui-model-selection is absent (Step2 reads an empty, ready catalog). */
 const EMPTY_DIRECTORY_STORE: WizardInjected['models']['store'] = {
-  getSnapshot: () => ({ current: null, groups: [], status: 'idle', error: null }),
+  getSnapshot: () => ({ current: null, groups: [], status: 'ready', error: null }),
   subscribe: () => () => {},
 }

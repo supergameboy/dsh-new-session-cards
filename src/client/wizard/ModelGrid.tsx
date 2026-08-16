@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from '../locales.ts'
 import type { ModelDirectoryView } from './store.ts'
@@ -15,7 +15,7 @@ export interface ModelGridInjected {
 
 /** Provider accent strip hues, cycled per provider (decorative only; the label text carries the info). */
 const PROVIDER_ACCENTS = [
-  'var(--dsw-alias-brand-primary)',
+  'var(--dsw-alias-state-business-primary)',
   'var(--dsw-alias-state-success-primary)',
   'var(--dsw-alias-state-warn-primary)',
   'var(--dsw-alias-state-error-primary)',
@@ -38,6 +38,11 @@ export function ModelGrid({ models, currentIsDefault, t }: {
     fn => models.store.subscribe(fn),
     () => models.store.getSnapshot(),
   )
+
+  // Load the directory on mount (nothing else ever triggers it).
+  useEffect(() => {
+    models.load()
+  }, [models.load])
 
   if (state.status === 'loading' || state.status === 'idle') {
     return (

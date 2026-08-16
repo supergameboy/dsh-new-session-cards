@@ -7,36 +7,6 @@
   max-width: 880px;
 }
 
-.back {
-  height: 36px;
-  padding: 0 20px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-bg-layer-1);
-  cursor: pointer;
-}
-
-.back:hover {
-  border-color: var(--dsw-alias-brand-primary);
-}
-
-.primary {
-  height: 36px;
+.action {
   min-width: 160px;
-  padding: 0 24px;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-brand-primary);
-  cursor: pointer;
-}
-
-.primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }

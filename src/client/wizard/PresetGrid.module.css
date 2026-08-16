@@ -23,13 +23,13 @@
 }
 
 .card:hover {
-  border-color: var(--dsw-alias-brand-primary);
+  border-color: var(--dsw-alias-state-business-primary);
 }
 
 .cardSelected {
-  border-color: var(--dsw-alias-brand-primary);
+  border-color: var(--dsw-alias-state-business-primary);
   border-width: 2px;
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent);
 }
 
 .cardTop {
@@ -62,8 +62,8 @@
   width: 20px;
   height: 20px;
   border-radius: 9999px;
-  background: var(--dsw-alias-brand-primary);
-  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-state-business-primary);
+  color: var(--dsw-alias-label-primary-foreground);
   font-size: 12px;
   font-weight: 700;
   display: inline-flex;
