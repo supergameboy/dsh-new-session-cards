@@ -9,6 +9,8 @@ import { ModelGrid } from './ModelGrid.tsx'
 import { SummaryGroup } from './SummaryGroup.tsx'
 import { StepNav } from './StepNav.tsx'
 import { ConfirmBar } from './ConfirmBar.tsx'
+import { StepInput } from './StepInput.tsx'
+import type { StepInputSlash } from './StepInput.tsx'
 import css from './ConfigWizard.module.css'
 
 /** Registration-side business face of the wizard (data bridge + verbs). */
@@ -19,16 +21,18 @@ export interface WizardInjected {
   models: ModelGridInjected
   /** Whether the current model equals the settings default (badge input). */
   currentModelIsDefault: boolean
-  /** Confirm the configuration and flip the wizard into the input card (no message is sent). */
+  /** Confirm the configuration and advance to Step4 (the message composer). No message is sent. */
   confirm: () => Promise<void>
   /** Skip the wizard: flip to the standard input card with default configuration (no message is sent). */
   skip: () => Promise<void>
   /** Switch the New Session flow to another workspace's blank session. */
   startSession: (workspaceId: string) => void
-  /** Arm the composer block (called on mount; the input bar stays unreachable). */
+  /** Arm the composer block (called on mount; the fallback bar stays unreachable). */
   block: () => void
   /** Clear the composer block (called on unmount / confirm). */
   unblock: () => void
+  /** The slash pipeline for Step4's command menu (absent when the service is missing). */
+  slash: StepInputSlash | undefined
 }
 
 /** Full wizard props: chain matched share + standard kit + store + injected face + locale seat. */
@@ -39,21 +43,23 @@ export type ConfigWizardProps =
   & WizardInjected
   & PropsLocale<typeof NS>
 
-const STEP_KEYS: readonly ['step.taskMode', 'step.model', 'step.rest'] = [
-  'step.taskMode', 'step.model', 'step.rest',
+const STEP_KEYS: readonly ['step.taskMode', 'step.model', 'step.rest', 'step.input'] = [
+  'step.taskMode', 'step.model', 'step.rest', 'step.input',
 ]
 
 /**
  * The new-session configuration wizard (COMP-001): the composer-takeover
  * entry rendered while a blank session has not been confirmed. Header, step
- * bar, one step card, and the action bar; Esc steps back. On confirm the
- * apply-side latch flips, the chain re-routes to the fallback input bar.
+ * bar, one step card, and the action bar; Esc steps back. Confirming the
+ * configuration advances to Step4 — the message composer (draft + Send +
+ * the "/" command menu) — and the wizard gives way to the conversation once
+ * the first message is sent (the session leaves the blank phase).
  * @param props - see {@link ConfigWizardProps}.
  * @returns the full-screen wizard element.
  */
 export function ConfigWizard({
-  useSession, useWorkspaces, useStore, actions,
-  presets, models, currentModelIsDefault, confirm, skip, startSession, block, unblock, t,
+  useSession, useWorkspaces, useInput, inputActions, useStore, actions,
+  presets, models, currentModelIsDefault, confirm, skip, startSession, block, unblock, slash, t,
 }: ConfigWizardProps) {
   const session = useSession(s => s)
   const workspaces = useWorkspaces(s => s)
@@ -71,24 +77,26 @@ export function ConfigWizard({
     .map(workspace => ({ id: workspace.workspaceId, title: workspace.title }))
 
   // Focus the step heading on step changes so keyboard users land on the new
-  // step's content (WCAG 2.1 AA focus management).
+  // step's content (WCAG 2.1 AA focus management). Step4 focuses its own box.
   useEffect(() => {
+    if (step >= 3) return
     headingRef.current?.focus()
   }, [step])
 
   // Arm the composer block while the wizard owns the screen: even if the
   // fallback bar were briefly rendered, the first message cannot be sent
-  // until confirm clears the block. Unmount (the flip) clears it.
+  // outside the wizard. Unmount (the flip) clears it.
   useEffect(() => {
     block()
     return () => { unblock() }
   }, [block, unblock])
 
-  // Esc steps back (no-op on the first step) — the wizard is the whole
-  // screen, so Esc never dismisses the configuration silently.
+  // Esc steps back through the CONFIGURATION steps (1..2) — the wizard is the
+  // whole screen, so Esc never dismisses the configuration silently. Step4
+  // owns its own Esc handling (closing the command menu / popups).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || step === 0 || submitting) return
+      if (event.key !== 'Escape' || step === 0 || step >= 3 || submitting) return
       event.preventDefault()
       actions.setStep(step - 1)
     }
@@ -108,7 +116,11 @@ export function ConfigWizard({
       return
     }
     actions.setSubmitting(true)
-    void confirm().catch(() => { actions.setSubmitting(false) })
+    void confirm().then(() => {
+      actions.setSubmitting(false)
+      actions.markVisited(3)
+      actions.setStep(3)
+    }).catch(() => { actions.setSubmitting(false) })
   }
 
   const useStandard = (): void => {
@@ -155,21 +167,36 @@ export function ConfigWizard({
             />
           </section>
         )}
+        {step === 3 && (
+          <section key="step3" className={css.step}>
+            <StepInput
+              useInput={useInput}
+              inputActions={inputActions}
+              slash={slash}
+              onBack={() => { actions.setStep(2) }}
+              t={t}
+            />
+          </section>
+        )}
       </main>
-      <ConfirmBar
-        step={step}
-        canAdvance={canAdvance}
-        submitting={submitting}
-        onBack={() => { actions.setStep(Math.max(0, step - 1)) }}
-        onAdvance={advance}
-        t={t}
-      />
-      <div className={css.standardRow}>
-        <button type="button" className={css.standardButton} onClick={useStandard} disabled={submitting}>
-          {t('standard.title')}
-        </button>
-        <span className={css.standardHint}>{t('standard.desc')}</span>
-      </div>
+      {step < 3 && (
+        <ConfirmBar
+          step={step}
+          canAdvance={canAdvance}
+          submitting={submitting}
+          onBack={() => { actions.setStep(Math.max(0, step - 1)) }}
+          onAdvance={advance}
+          t={t}
+        />
+      )}
+      {step < 3 && (
+        <div className={css.standardRow}>
+          <button type="button" className={css.standardButton} onClick={useStandard} disabled={submitting}>
+            {t('standard.title')}
+          </button>
+          <span className={css.standardHint}>{t('standard.desc')}</span>
+        </div>
+      )}
     </div>
   )
 }

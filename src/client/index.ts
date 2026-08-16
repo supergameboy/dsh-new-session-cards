@@ -5,33 +5,36 @@
  * the current session is blank (the hero phase), not yet confirmed, and the
  * wizard preference is enabled, the wizard takes over the composer and walks
  * the user through the full configuration (task mode / model / workspace +
- * access + plan). Confirming — or choosing "use the standard input bar" —
- * flips an apply-closure latch and clears the composer block; the chain
- * re-routes on the block change and the fallback input bar (the standard
- * hero composer) takes over. Neither action sends any message; the first
- * message is typed by the user in the standard input bar.
+ * access + plan). Confirming advances to Step4 — the in-wizard message
+ * composer (draft + Send + the "/" command menu); sending the first message
+ * leaves the session's blank phase and the wizard gives way to the
+ * conversation. "Use the standard input bar" skips the wizard entirely:
+ * it flips an apply-closure latch and the chain re-routes to the fallback
+ * input bar. Neither action sends a message by itself.
  *
  * The composer block is both the flip trigger and a guard: from wizard mount
- * to confirm the input bar (if ever briefly rendered) stays blocked, so a
- * first message can never be sent with unconfirmed configuration.
+ * to confirm the fallback bar (if ever briefly rendered) stays blocked, so a
+ * first message can never be sent outside the wizard.
  */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-runtime/client'
 import type { ClientContext, SessionId } from '@deepseek-ai/dsh-client-runtime/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+import type {} from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import type { ComposerChainProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { ConnectionHandle } from '@deepseek-ai/dsh-api-remotes/client'
 import { NS, zh, en } from './locales.ts'
 import { wizardEnabled, setWizardEnabled } from './preference.ts'
 import { ConfigWizard } from './wizard/ConfigWizard.tsx'
 import type { WizardInjected } from './wizard/ConfigWizard.tsx'
+import type { StepInputSlash } from './wizard/StepInput.tsx'
 import { WizardPrefRow } from './wizard/WizardPrefRow.tsx'
 import type { WizardPrefRowInjected } from './wizard/WizardPrefRow.tsx'
 import type { ModelDirectoryView, WizardMatch, WizardPresetOption, WizardPresetsState } from './wizard/store.ts'
 import { createWizardUiStore } from './wizard/store.ts'
 
 /** Required client services (cordis fiber inject). */
-export const inject = ['slots', 'locale', 'connection', 'remote', 'modelDirectories']
+export const inject = ['slots', 'locale', 'connection', 'remote', 'modelDirectories', 'sessions', 'inputTriggers']
 
 /** The composer-block registry face (structural; owned by ui-conversation). */
 interface ComposerBlocks {
@@ -133,7 +136,10 @@ export function apply(ctx: ClientContext): void {
   }
 
   const confirm = (sessionId: SessionId): Promise<void> => {
-    confirmed.update(d => { d[sessionId] = true })
+    // Enter Step4 (the in-wizard message composer): the wizard keeps the
+    // composer, so no confirmed latch is set and the block is cleared (the
+    // Step4 send path runs through the input machine, and the fallback bar
+    // must be unblocked once the first message flips the session active).
     unblock(sessionId)
     return Promise.resolve()
   }
@@ -150,6 +156,26 @@ export function apply(ctx: ClientContext): void {
   }
 
   const wizardUi = createWizardUiStore()
+
+  // The slash pipeline (per-session controller) for Step4's command menu.
+  // Resolved through the session scope like the shipped MenuView entry; the
+  // menu itself is rendered by StepInput because the overlay-anchored
+  // MenuView stays hidden under a composer takeover.
+  const slashFor = (sessionId: SessionId): StepInputSlash | undefined => {
+    const sessions = ctx.get('sessions') as { scope(sessionId: SessionId): unknown } | undefined
+    const inputTriggers = ctx.get('inputTriggers') as { sessionOf(actx: unknown): SlashController } | undefined
+    if (sessions === undefined || inputTriggers === undefined) return undefined
+    const actx = sessions.scope(sessionId)
+    if (actx === undefined) return undefined
+    const controller = inputTriggers.sessionOf(actx)
+    return {
+      menu: controller.menu,
+      track: (draft, caret, tier, draftRev) => controller.track(draft, caret, { tier }, draftRev),
+      arbitrate: (key, composing) => controller.arbitrate(key, composing),
+      pick: (source, index) => controller.pick(source, index),
+      dismiss: () => controller.dismiss(),
+    }
+  }
 
   slots.inject('conversation.composer', () => slots.register({
     name: 'conversation.composer',
@@ -181,12 +207,15 @@ export function apply(ctx: ClientContext): void {
         // sent and no configuration is applied).
         skip: () => {
           setWizardEnabled(false)
-          return confirm(sessionId)
+          confirmed.update(d => { d[sessionId] = true })
+          unblock(sessionId)
+          return Promise.resolve()
         },
         startSession: (workspaceId: string) => { workspaces?.startSession(workspaceId) },
         // Arm the composer block while the wizard owns the screen.
         block: () => { block(sessionId) },
         unblock: () => { unblock(sessionId) },
+        slash: slashFor(sessionId),
       }
     },
   }, ConfigWizard))
@@ -216,4 +245,13 @@ export function apply(ctx: ClientContext): void {
 const EMPTY_DIRECTORY_STORE: WizardInjected['models']['store'] = {
   getSnapshot: () => ({ current: null, groups: [], status: 'ready', error: null }),
   subscribe: () => () => {},
+}
+
+/** The per-session slash controller face (structural; owned by ui-input-trigger). */
+interface SlashController {
+  readonly menu: StepInputSlash['menu']
+  track(draft: string, caret: number, guard: { tier: 'plain' | 'claimed' | 'frozen' }, draftRev: number): void
+  arbitrate(key: 'up' | 'down' | 'enter' | 'escape', composing: boolean): 'consumed' | 'pick-highlighted' | 'pass'
+  pick(source: string, index: number): void
+  dismiss(): void
 }
