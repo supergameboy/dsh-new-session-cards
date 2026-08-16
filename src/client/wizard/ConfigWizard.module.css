@@ -64,6 +64,39 @@
   color: var(--dsw-alias-label-secondary);
 }
 
+.standardRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.standardButton {
+  border: none;
+  background: transparent;
+  padding: 4px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.standardButton:hover {
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.standardButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.standardHint {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--dsw-alias-label-secondary);
+}
+
 @keyframes stepIn {
   from {
     opacity: 0;

@@ -2,11 +2,14 @@
  * New-session configuration wizard, browser half.
  *
  * Registers one selector-routed `conversation.composer` chain entry: while
- * the current session is blank (the hero phase) and not yet confirmed, the
- * wizard takes over the composer and walks the user through the full
- * configuration (task mode / model / workspace + access + plan). Confirming
+ * the current session is blank (the hero phase), not yet confirmed, and the
+ * wizard preference is enabled, the wizard takes over the composer and walks
+ * the user through the full configuration (task mode / model / workspace +
+ * access + plan). Confirming — or choosing "use the standard input bar" —
  * flips an apply-closure latch and clears the composer block; the chain
- * re-routes on the block change and the fallback input bar takes over.
+ * re-routes on the block change and the fallback input bar (the standard
+ * hero composer) takes over. Neither action sends any message; the first
+ * message is typed by the user in the standard input bar.
  *
  * The composer block is both the flip trigger and a guard: from wizard mount
  * to confirm the input bar (if ever briefly rendered) stays blocked, so a
@@ -15,11 +18,15 @@
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-runtime/client'
 import type { ClientContext, SessionId } from '@deepseek-ai/dsh-client-runtime/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { ComposerChainProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { ConnectionHandle } from '@deepseek-ai/dsh-api-remotes/client'
 import { NS, zh, en } from './locales.ts'
+import { wizardEnabled, setWizardEnabled } from './preference.ts'
 import { ConfigWizard } from './wizard/ConfigWizard.tsx'
 import type { WizardInjected } from './wizard/ConfigWizard.tsx'
+import { WizardPrefRow } from './wizard/WizardPrefRow.tsx'
+import type { WizardPrefRowInjected } from './wizard/WizardPrefRow.tsx'
 import type { ModelDirectoryView, WizardMatch, WizardPresetOption, WizardPresetsState } from './wizard/store.ts'
 import { createWizardUiStore } from './wizard/store.ts'
 
@@ -131,9 +138,12 @@ export function apply(ctx: ClientContext): void {
     return Promise.resolve()
   }
 
-  // Pure chain routing: claim the composer for the blank, unconfirmed session.
+  // Pure chain routing: claim the composer for the blank, unconfirmed session
+  // while the wizard preference is on. The preference is read synchronously,
+  // so a change takes effect on the next new session.
   const selectWizard = ({ session }: ComposerChainProps): WizardMatch | null => {
     if (session === undefined) return null
+    if (!wizardEnabled.getSnapshot()) return null
     if (session.composerPhase !== 'blank') return null
     if (confirmed.getSnapshot()[session.sessionId] === true) return null
     return { kind: 'new-session-wizard' }
@@ -166,6 +176,13 @@ export function apply(ctx: ClientContext): void {
         // badge stays off until the default model is resolvable.
         currentModelIsDefault: false,
         confirm: () => confirm(sessionId),
+        // Skip the wizard for this and future sessions: persist the
+        // preference off and flip to the standard input bar (no message is
+        // sent and no configuration is applied).
+        skip: () => {
+          setWizardEnabled(false)
+          return confirm(sessionId)
+        },
         startSession: (workspaceId: string) => { workspaces?.startSession(workspaceId) },
         // Arm the composer block while the wizard owns the screen.
         block: () => { block(sessionId) },
@@ -173,6 +190,18 @@ export function apply(ctx: ClientContext): void {
       }
     },
   }, ConfigWizard))
+
+  // The General-settings preference row: wizard on/off (localStorage-backed).
+  slots.inject('settings.general.item', () => slots.register({
+    name: 'settings.general.item',
+    id: 'new-session-cards-wizard',
+    order: -10,
+    locale: NS,
+    inject: (): WizardPrefRowInjected => ({
+      hooks: { wizardEnabled },
+      setEnabled: (value) => { setWizardEnabled(value) },
+    }),
+  }, WizardPrefRow))
 
   // Unload hygiene: never leave a raised block behind on plugin stop/update.
   ctx.effect(() => () => {

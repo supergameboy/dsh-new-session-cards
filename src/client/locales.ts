@@ -53,6 +53,12 @@ export const zh = {
   'back': '上一步',
   'submitting': '正在确认…',
   'blocked.reason': '请先完成新会话配置',
+  'standard.title': '使用标准输入框',
+  'standard.desc': '跳过配置向导，直接使用标准的新会话输入框',
+  'pref.title': '新会话配置向导',
+  'pref.desc': '新会话开始时展示三步配置向导，防止漏配任务模式与模型',
+  'pref.on': '开启',
+  'pref.off': '关闭',
 } as const
 
 /** English dictionary. */
@@ -94,6 +100,12 @@ export const en: Record<keyof typeof zh, string> = {
   'back': 'Back',
   'submitting': 'Confirming…',
   'blocked.reason': 'Finish the new-session configuration first',
+  'standard.title': 'Use the standard input bar',
+  'standard.desc': 'Skip the wizard and use the standard new-session input bar',
+  'pref.title': 'New-session configuration wizard',
+  'pref.desc': 'Show the three-step configuration wizard for new sessions to avoid missing the task mode or model',
+  'pref.on': 'On',
+  'pref.off': 'Off',
 }
 
 /** The locale key union. */

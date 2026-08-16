@@ -19,8 +19,10 @@ export interface WizardInjected {
   models: ModelGridInjected
   /** Whether the current model equals the settings default (badge input). */
   currentModelIsDefault: boolean
-  /** Confirm the configuration and flip the wizard into the input card. */
+  /** Confirm the configuration and flip the wizard into the input card (no message is sent). */
   confirm: () => Promise<void>
+  /** Skip the wizard: flip to the standard input card with default configuration (no message is sent). */
+  skip: () => Promise<void>
   /** Switch the New Session flow to another workspace's blank session. */
   startSession: (workspaceId: string) => void
   /** Arm the composer block (called on mount; the input bar stays unreachable). */
@@ -51,7 +53,7 @@ const STEP_KEYS: readonly ['step.taskMode', 'step.model', 'step.rest'] = [
  */
 export function ConfigWizard({
   useSession, useWorkspaces, useStore, actions,
-  presets, models, currentModelIsDefault, confirm, startSession, block, unblock, t,
+  presets, models, currentModelIsDefault, confirm, skip, startSession, block, unblock, t,
 }: ConfigWizardProps) {
   const session = useSession(s => s)
   const workspaces = useWorkspaces(s => s)
@@ -109,6 +111,12 @@ export function ConfigWizard({
     void confirm().catch(() => { actions.setSubmitting(false) })
   }
 
+  const useStandard = (): void => {
+    if (submitting) return
+    actions.setSubmitting(true)
+    void skip().catch(() => { actions.setSubmitting(false) })
+  }
+
   return (
     <div className={css.root} data-new-session-wizard="">
       <header className={css.header}>
@@ -156,6 +164,12 @@ export function ConfigWizard({
         onAdvance={advance}
         t={t}
       />
+      <div className={css.standardRow}>
+        <button type="button" className={css.standardButton} onClick={useStandard} disabled={submitting}>
+          {t('standard.title')}
+        </button>
+        <span className={css.standardHint}>{t('standard.desc')}</span>
+      </div>
     </div>
   )
 }
